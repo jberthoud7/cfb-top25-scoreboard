@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CFP Top 25 Scoreboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a single stadium-scoreboard column — header + status strip, then 25 ranked rows (team | matchup | score | status). */
+:root {
+  --bg: #f3f5f2;
+  --surface: #ffffff;
+  --fg: #16201a;
+  --muted: #5d6b62;
+  --line: #dde3dd;
+  --accent: #1f6b3a;        /* turf green */
+  --accent-soft: #e3efe6;
+  --live: #c8102e;
+  --live-soft: #fbe5e8;
+  --win: #1f6b3a;
+  --loss: #b3402a;
+  --win-soft: #e6f3ea;
+  --loss-soft: #fbebe7;
+  --tie: #a77d12;
+  --tie-soft: #f8f0dc;
+  --chip: #eef1ee;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1511; --surface: #161e19; --fg: #e8eee9; --muted: #93a398; --line: #26312a;
+    --accent: #5fc283; --accent-soft: #1b3324; --live: #ff5a6e; --live-soft: #3a1a20;
+    --win: #5fc283; --loss: #e08a74; --chip: #1f2923; color-scheme: dark;
+    --win-soft: #17301f; --loss-soft: #36201b; --tie: #e0b84f; --tie-soft: #332b17;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1511; --surface: #161e19; --fg: #e8eee9; --muted: #93a398; --line: #26312a;
+  --accent: #5fc283; --accent-soft: #1b3324; --live: #ff5a6e; --live-soft: #3a1a20;
+  --win: #5fc283; --loss: #e08a74; --chip: #1f2923; color-scheme: dark;
+  --win-soft: #17301f; --loss-soft: #36201b; --tie: #e0b84f; --tie-soft: #332b17;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.45 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+}
+.wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.eyebrow { font: 600 12px/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 700 clamp(30px, 6vw, 44px)/1 var(--font-display); letter-spacing: .01em; margin: 6px 0 4px; text-transform: uppercase; text-wrap: balance; }
+.sub { color: var(--muted); }
+.meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.stamp { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+button {
+  font: 600 13px/1 var(--font-body); color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .55; cursor: progress; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter {
+  display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 7px 12px;
+  background: var(--chip); border-color: transparent; font-weight: 500;
+}
+.filter .n { font: 700 15px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.filter[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.filter.live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
+
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1.25fr) minmax(0, 1.35fr) 88px 132px;
+  align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line);
+}
+.row:first-child { border-top: 0; }
+.row.ahead  { background: var(--win-soft);  box-shadow: inset 4px 0 0 var(--win); }
+.row.behind { background: var(--loss-soft); box-shadow: inset 4px 0 0 var(--loss); }
+.row.tied   { background: var(--tie-soft);  box-shadow: inset 4px 0 0 var(--tie); }
+.rank { font: 700 26px/1 var(--font-display); font-variant-numeric: tabular-nums; text-align: center; }
+
+.team { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.logo { width: 32px; height: 32px; flex: none; object-fit: contain; }
+.logo.sm { width: 22px; height: 22px; }
+.logo-fallback {
+  display: inline-grid; place-items: center; border-radius: 50%; color: #fff;
+  font: 700 11px/1 var(--font-display); letter-spacing: .02em;
+}
+.tname { font: 600 17px/1.1 var(--font-display); text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
+.tmeta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chip { display: inline-block; font: 600 10px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase;
+  padding: 4px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; vertical-align: 1px; }
+
+.matchup { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vs { color: var(--muted); font-weight: 500; width: 18px; flex: none; text-align: center; }
+.opp { min-width: 0; }
+.opp .oname { font-weight: 500; overflow-wrap: anywhere; }
+.opp .orank { font: 700 13px/1 var(--font-display); color: var(--muted); margin-right: 3px; }
+.opp .tv { color: var(--muted); font-size: 12px; }
+.idle { color: var(--muted); font-style: italic; }
+
+.score { font: 700 24px/1 var(--font-display); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.score .me { color: var(--fg); }
+.ahead .score .me { color: var(--win); }
+.behind .score .me { color: var(--loss); }
+.tied .score .me { color: var(--tie); }
+.score .them { color: var(--muted); font-weight: 500; }
+.score .sep { color: var(--muted); margin: 0 3px; font-weight: 500; }
+.margin { display: block; margin-top: 5px; font: 700 12px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; }
+.ahead .margin { color: var(--win); } .behind .margin { color: var(--loss); } .tied .margin { color: var(--tie); }
+.oname.leading { font-weight: 700; }
+
+.status { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font: 700 12px/1 var(--font-display); letter-spacing: .1em;
+  text-transform: uppercase; padding: 5px 8px; border-radius: 4px; }
+.badge.live { background: var(--live-soft); color: var(--live); }
+.badge.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulse 1.4s ease-in-out infinite; }
+.badge.final { background: var(--chip); color: var(--fg); }
+.badge.pre { background: transparent; color: var(--muted); padding-inline: 0; }
+.badge.w { background: var(--win); color: var(--surface); }
+.badge.l { background: var(--loss); color: var(--surface); }
+.detail { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.detail.strong { color: var(--fg); font-weight: 600; font-size: 13px; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .badge.live::before { animation: none; } }
+
+.skel { height: 14px; border-radius: 4px; background: var(--chip); }
+.msg { padding: 28px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.msg strong { color: var(--fg); }
+.empty-filter { padding: 24px; text-align: center; color: var(--muted); }
+footer { color: var(--muted); font-size: 12px; }
+footer a { color: inherit; }
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    grid-template-areas: "rank team status" "rank match score";
+    row-gap: 8px; column-gap: 10px;
+  }
+  .rank { grid-area: rank; font-size: 22px; align-self: start; padding-top: 4px; }
+  .team { grid-area: team; }
+  .matchup { grid-area: match; }
+  .score { grid-area: score; font-size: 20px; }
+  .status { grid-area: status; }
+  .logo { width: 28px; height: 28px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow" id="eyebrow">College Football Playoff</div>
+      <h1 id="title">CFP Top 25</h1>
+      <div class="sub" id="subtitle">Loading rankings and this week’s games…</div>
+    </div>
+    <div class="meta">
+      <span class="stamp" id="stamp"></span>
+      <button type="button" id="refresh">Refresh scores</button>
+    </div>
+  </header>
+
+  <div class="filters" id="filters" role="group" aria-label="Filter teams by game status" hidden></div>
+
+  <main class="board" id="board" aria-live="polite"></main>
+
+  <footer>
+    Rankings and scores from ESPN’s public data feed. The page loads data once and does not update on its own; use Refresh scores or reload for the latest.
+  </footer>
+</div>
+
+<script>
+(() => {
+  const API = "https://site.api.espn.com/apis/site/v2/sports/football/college-football";
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---- week handling: ESPN's current week by default, or ?week=N (regular season)
+  function weekQuery() {
+    const q = new URLSearchParams(location.search).get("week");
+    return q && /^\d{1,2}$/.test(q) ? `&week=${q}&seasontype=2` : "";
+  }
+  const dayShort = (iso) => new Date(iso).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+
+  async function getJSON(url) {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  // ---- state
+  let rows = [];
+  let filter = "all";
+  const FILTERS = [
+    ["all", "All 25"], ["live", "Live"], ["final", "Final"], ["pre", "Upcoming"], ["idle", "Bye"],
+  ];
+
+  function logoHTML(team, cls = "") {
+    const src = team.logo || team.logos?.[0]?.href || "";
+    const abbr = esc(team.abbreviation || (team.location || "?").slice(0, 3));
+    const color = /^[0-9a-f]{6}$/i.test(team.color || "") ? `#${team.color}` : "#5d6b62";
+    const size = cls === "sm" ? 22 : 32;
+    const fallback = `<span class="logo logo-fallback ${cls}" style="background:${color};width:${size}px;height:${size}px">${abbr}</span>`;
+    if (!/^https:\/\//.test(src)) return fallback;
+    return `<img class="logo ${cls}" src="${esc(src)}" alt="" loading="lazy" data-fallback="${esc(fallback)}">`;
+  }
+  // swap broken logos for the abbreviation circle
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (img.tagName === "IMG" && img.dataset.fallback) img.outerHTML = img.dataset.fallback;
+  }, true);
+
+  function buildRows(poll, events) {
+    const rankById = new Map(poll.ranks.map((r) => [String(r.team.id), r.current]));
+    const gameById = new Map();
+    for (const ev of events || []) {
+      const comp = ev.competitions?.[0];
+      if (!comp) continue;
+      for (const c of comp.competitors || []) {
+        const opp = comp.competitors.find((o) => o !== c);
+        gameById.set(String(c.team.id), { ev, comp, me: c, opp });
+      }
+    }
+    return [...poll.ranks]
+      .sort((a, b) => a.current - b.current)
+      .map((r) => {
+        const g = events ? gameById.get(String(r.team.id)) || null : undefined;
+        let kind = "idle";
+        if (g === undefined) kind = "unknown";
+        else if (g) kind = g.ev.status?.type?.state === "in" ? "live" : g.ev.status?.type?.state === "post" ? "final" : "pre";
+        return { r, g, kind, oppRank: g?.opp ? rankById.get(String(g.opp.team.id)) : undefined };
+      });
+  }
+
+  function rowHTML({ r, g, kind, oppRank }) {
+    const t = r.team;
+
+    const record = g?.me?.records?.[0]?.summary || r.recordSummary || "";
+    const bye = r.firstRoundBye ? `<span class="chip">Bye</span>` : "";
+    const team = `
+      <div class="team">
+        ${logoHTML(t)}
+        <div style="min-width:0">
+          <div class="tname">${esc(t.location || t.name)}${bye}</div>
+          <div class="tmeta">${esc(record)}${r.conference ? ` · ${esc(r.conference)}` : ""}</div>
+        </div>
+      </div>`;
+
+    if (!g) {
+      const text = kind === "unknown" ? "Game data unavailable" : "Bye week";
+      return `<div class="row" data-kind="${kind}">
+        <div class="rank">${r.current}</div>${team}
+        <div class="matchup"><span class="idle">${text}</span></div><div class="score"></div><div class="status"></div></div>`;
+    }
+
+    const { ev, comp, me, opp } = g;
+    const st = ev.status?.type || {};
+    const home = me.homeAway === "home";
+    const vs = comp.neutralSite ? "vs" : home ? "vs" : "@";
+    const ot = opp?.team || {};
+    const tv = (comp.broadcasts || []).flatMap((b) => b.names || []).join(", ");
+    const bothRanked = oppRank !== undefined;
+    const a = Number(me.score ?? 0), b = Number(opp?.score ?? 0);
+    const decided = kind === "final" && (me.winner || opp?.winner);
+    let state = "";
+    if (kind === "live") state = a > b ? "ahead" : a < b ? "behind" : "tied";
+    else if (decided) state = me.winner ? "ahead" : "behind";
+
+    const matchup = `
+      <div class="matchup">
+        <span class="vs">${vs}</span>
+        ${logoHTML(ot, "sm")}
+        <div class="opp">
+          <div class="oname${(kind === "live" || decided) && b > a ? " leading" : ""}">${bothRanked ? `<span class="orank">${oppRank}</span>` : ""}${esc(ot.location || ot.displayName || "TBD")}</div>
+          ${kind === "pre" && tv ? `<div class="tv">${esc(tv)}</div>` : ""}
+        </div>
+      </div>`;
+
+    let score = "";
+    if (kind !== "pre") {
+      const d = Math.abs(a - b);
+      const label = kind === "live"
+        ? (state === "ahead" ? `Up ${d}` : state === "behind" ? `Down ${d}` : "Tied")
+        : decided ? (me.winner ? `Won by ${d}` : `Lost by ${d}`) : "";
+      score = `<span class="me">${a}</span><span class="sep">–</span><span class="them">${b}</span>${label ? `<span class="margin">${label}</span>` : ""}`;
+    }
+
+    let status = "";
+    if (kind === "live") {
+      const sit = comp.situation?.downDistanceText;
+      status = `<span class="badge live">Live</span><span class="detail strong">${esc(st.shortDetail || "")}</span>${sit ? `<span class="detail">${esc(sit)}</span>` : ""}`;
+    } else if (kind === "final") {
+      const isFinal = /FINAL/.test(st.name || "") || st.completed;
+      if (isFinal && (me.winner || opp?.winner)) {
+        status = `<span class="badge ${me.winner ? "w" : "l"}">${me.winner ? "W" : "L"}</span><span class="detail">${esc(st.shortDetail || "Final")} · ${esc(dayShort(comp.date || ev.date))}</span>`;
+      } else {
+        status = `<span class="badge final">${esc(st.shortDetail || st.description || "Final")}</span>`;
+      }
+    } else {
+      const iso = comp.date || ev.date;
+      const when = comp.timeValid === false
+        ? "Time TBD"
+        : new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+      status = `<span class="badge pre">Kickoff</span><span class="detail strong">${esc(dayShort(iso))}</span><span class="detail">${esc(when)}</span>`;
+    }
+
+    return `<div class="row${state ? " " + state : ""}" data-kind="${kind}">
+      <div class="rank">${r.current}</div>${team}${matchup}
+      <div class="score">${score}</div><div class="status">${status}</div></div>`;
+  }
+
+  function renderFilters() {
+    const counts = { all: rows.length, live: 0, final: 0, pre: 0, idle: 0 };
+    rows.forEach((x) => { if (counts[x.kind] !== undefined) counts[x.kind]++; });
+    $("filters").innerHTML = FILTERS.map(([k, label]) =>
+      `<button type="button" class="filter ${k}" data-f="${k}" aria-pressed="${filter === k}">${k === "live" ? '<span class="dot"></span>' : ""}${label}<span class="n">${counts[k]}</span></button>`
+    ).join("");
+    $("filters").hidden = false;
+  }
+
+  function renderBoard() {
+    const shown = rows.filter((x) => filter === "all" || x.kind === filter);
+    $("board").innerHTML = shown.length
+      ? shown.map(rowHTML).join("")
+      : `<div class="empty-filter">No ranked teams in this group right now.</div>`;
+  }
+
+  $("filters").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-f]");
+    if (!b) return;
+    filter = b.dataset.f;
+    renderFilters();
+    renderBoard();
+  });
+
+  function showSkeleton() {
+    $("board").innerHTML = Array.from({ length: 8 }, () =>
+      `<div class="row"><div class="skel" style="height:24px"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`
+    ).join("");
+  }
+
+  function showError(msg) {
+    $("filters").hidden = true;
+    $("board").innerHTML = `<div class="msg"><strong>Couldn’t load the rankings.</strong><span>${esc(msg)} Check your connection, then try again.</span><button type="button" id="retry">Try again</button></div>`;
+    $("retry").addEventListener("click", load);
+  }
+
+  async function load() {
+    const btn = $("refresh");
+    btn.disabled = true;
+    if (!rows.length) showSkeleton();
+    const [rankRes, scoreRes] = await Promise.allSettled([
+      getJSON(`${API}/rankings`),
+      getJSON(`${API}/scoreboard?groups=80&limit=300${weekQuery()}`),
+    ]);
+    btn.disabled = false;
+
+    if (rankRes.status === "rejected") { rows = []; showError(`The rankings feed didn’t respond (${rankRes.reason?.message || "network error"}).`); return; }
+    const polls = rankRes.value.rankings || [];
+    const poll = polls.find((p) => p.type === "cfp") || polls.find((p) => p.type === "ap");
+    if (!poll?.ranks?.length) { rows = []; showError("No Top 25 ranking is published yet."); return; }
+
+    const isCFP = poll.type === "cfp";
+    const events = scoreRes.status === "fulfilled" ? scoreRes.value.events || [] : null;
+    rows = buildRows(poll, events);
+
+    const sb = scoreRes.status === "fulfilled" ? scoreRes.value : null;
+    const times = (events || []).map((e) => new Date(e.date).getTime()).filter(Number.isFinite);
+    const fmt = (t) => new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
+    const range = times.length ? ` (${fmt(Math.min(...times))} – ${fmt(Math.max(...times))})` : "";
+    const gameWeek = sb?.week?.number ? `Week ${sb.week.number}` : "this week";
+    $("eyebrow").textContent = isCFP ? "College Football Playoff" : "AP Poll · CFP rankings not out yet";
+    const week = (poll.headline || "").match(/Week\s+\d+/i)?.[0];
+    $("title").textContent = `${isCFP ? "CFP" : "AP"} Top 25${week ? ` · ${week}` : ""}`;
+    $("subtitle").textContent = events
+      ? `Ranked teams’ games for ${gameWeek}${range}`
+      : `Scores for this week didn’t load. Refresh to try again.`;
+    $("stamp").textContent = `Data loaded at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+    document.title = `${isCFP ? "CFP" : "AP"} Top 25 Scoreboard`;
+    renderFilters();
+    renderBoard();
+  }
+
+  $("refresh").addEventListener("click", load);
+  load();
+})();
+</script>
+</body>
+</html>

@@ -121,8 +121,6 @@ button:disabled { opacity: .55; cursor: progress; }
 .tied .score .me { color: var(--tie); }
 .score .them { color: var(--muted); font-weight: 500; }
 .score .sep { color: var(--muted); margin: 0 3px; font-weight: 500; }
-.margin { display: block; margin-top: 5px; font: 700 12px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; }
-.ahead .margin { color: var(--win); } .behind .margin { color: var(--loss); } .tied .margin { color: var(--tie); }
 .oname.leading { font-weight: 700; }
 
 .status { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
@@ -293,11 +291,7 @@ footer a { color: inherit; }
 
     let score = "";
     if (kind !== "pre") {
-      const d = Math.abs(a - b);
-      const label = kind === "live"
-        ? (state === "ahead" ? `Up ${d}` : state === "behind" ? `Down ${d}` : "Tied")
-        : decided ? (me.winner ? `Won by ${d}` : `Lost by ${d}`) : "";
-      score = `<span class="me">${a}</span><span class="sep">–</span><span class="them">${b}</span>${label ? `<span class="margin">${label}</span>` : ""}`;
+      score = `<span class="me">${a}</span><span class="sep">–</span><span class="them">${b}</span>`;
     }
 
     let status = "";
